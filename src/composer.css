@@ -1,0 +1,166 @@
+/* All inputs remain Hermes controls. Its measured dock still supplies transcript clearance. */
+[data-chat-surface] [data-slot="composer-dock"]:not([data-popped-out]) {
+  --composer-control-size: 2rem;
+  --composer-control-primary-size: 2.125rem;
+  --composer-voice-menu-size: 1.125rem;
+  --composer-surface-pad-y: .72rem;
+  --composer-surface-pad-x: .825rem;
+  --composer-control-gap: .43rem;
+  --composer-row-gap: .54rem;
+  --composer-input-min-height: 2.1rem;
+  --composer-shell-pad-block-end: 1.05rem;
+  --composer-fill: var(--tide-panel);
+  --tide-radius: 1.66rem;
+}
+/* A shallow glass foot. Reflected light stays next to the actual input, even when
+   the composer grows, docks in a split pane, or changes width. No background image. */
+:root[data-tide-refraction] [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"]) {
+  --ray: var(--tide-ray);
+  --floor: color-mix(in srgb, var(--tide-chosen) 65%, var(--tide-floor));
+  --charge: .68;
+}
+:root[data-tide-refraction] [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"] :is(:focus-visible,button[aria-pressed=true])) {
+  --charge: 1;
+}
+:root[data-tide-refraction] [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > div:has(:is([data-slot="fan-menu-anchor"] > button[aria-pressed=true],[data-dictating])) {
+  --ray: #ff716f;
+  --floor: #fb6c82;
+}
+/* Light collecting against the near edge and returning to the surface below. */
+:root[data-tide-refraction] [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"])::before {
+  content: "";
+  position: absolute;
+  inset: .5rem 0 -.2rem;
+  border-radius: var(--tide-radius);
+  box-shadow: 0 2px 3px -2px var(--tide-cast),
+    0 8px 12px -7px color-mix(in srgb, var(--floor) 47%, transparent),
+    inset 0 -1px 1px var(--tide-rim), inset 0 -3px 4px var(--tide-inner);
+  background:
+    radial-gradient(ellipse 10% .35rem at 9% 100%, white, var(--ray) 31%, transparent),
+    radial-gradient(ellipse 7% .32rem at 88% 100%, #fffbdf, var(--tide-gold) 37%, transparent),
+    linear-gradient(90deg, var(--tide-shade), var(--floor) 12%, var(--tide-inner) 38%, var(--tide-edge) 65%, var(--floor) 93%, var(--tide-shade));
+  mask-image: linear-gradient(to bottom, transparent calc(100% - 2.5rem), #000 calc(100% - .42rem));
+  opacity: var(--charge);
+  pointer-events: none;
+}
+:root[data-tide-refraction] [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"])::after {
+  content: "";
+  position: absolute;
+  bottom: -1.38rem;
+  height: 2rem;
+  inset-inline: -8%;
+  mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+  opacity: var(--charge);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 8% 15% at 16% 47%, color-mix(in srgb, var(--ray) 64%, transparent), transparent),
+    radial-gradient(ellipse 17% 38% at 16% 47%, color-mix(in srgb, var(--floor) 42%, transparent), transparent),
+    radial-gradient(ellipse 6% 17% at 82% 47%, color-mix(in srgb, var(--tide-gold) 45%, transparent), transparent),
+    radial-gradient(ellipse 16% 39% at 82% 47%, color-mix(in srgb, var(--floor) 51%, transparent), transparent);
+  filter: blur(2px);
+}
+[data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] {
+  border-radius: var(--tide-radius,1.6rem);
+}
+[data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-root"] > .pointer-events-none {
+  background: transparent !important;
+}
+[data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-surface"] {
+  border: 1px solid transparent !important;
+  background: radial-gradient(ellipse 80% 165% at 4% -42%,var(--tide-pool), transparent 75%), var(--tide-well);
+  box-shadow: inset 0 1px 0 var(--tide-rim), inset 0 -1px 0 var(--tide-inner),
+    0 12px 32px -12px var(--tide-cast), 0 2px 7px -3px var(--tide-shade);
+  backdrop-filter: blur(20px) saturate(1.28);
+}
+[data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-surface"] > [aria-hidden=true].absolute.inset-0 { background: transparent; }
+[data-slot="composer-surface"]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 13rem 7rem at var(--tide-lens-x,24%) var(--tide-lens-y,0%), #fff, #ccffff88 28%, transparent 88%),
+    var(--tide-sheen);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+[data-slot="composer-surface"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: .56;
+  background:
+    radial-gradient(ellipse 9rem 1.75rem at var(--tide-lens-x,24%) 0%, color-mix(in srgb,var(--tide-rim) 72%, transparent), transparent),
+    radial-gradient(ellipse 16rem 6rem at var(--tide-lens-x,24%) var(--tide-lens-y,0%), var(--tide-inner), transparent);
+  pointer-events: none;
+}
+[data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-surface"]:has([data-slot="composer-rich-input"]:focus-visible) {
+  border-color: color-mix(in srgb,var(--tide-key) 29%,transparent) !important;
+  box-shadow: inset 0 1px 0 var(--tide-rim), 0 0 0 2px color-mix(in srgb,var(--tide-key) 9%,transparent), 0 13px 34px -12px var(--tide-cast);
+}
+[data-slot="composer-surface"]:focus-within::after { opacity: 1; }
+[data-slot="composer-fade"] button { border-radius: 3rem; }
+[data-slot="composer-rich-input"] { caret-color: var(--tide-key); color: var(--tide-ink); line-height: 1.5; }
+[data-slot="composer-fade"] :is([data-tour="model-pill"],[aria-haspopup="menu"][data-size="default"]) { color: var(--tide-label); font-size: .8rem; font-weight: 490; }
+[data-slot="composer-fade"] button[data-size="icon"][data-variant="ghost"]:not([aria-pressed="true"]) {
+  color: var(--tide-label);
+  background: var(--tide-glass);
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge);
+}
+[data-slot="composer-fade"] button[data-variant="default"]:is([data-size="icon"],[type="submit"]) {
+  background: var(--tide-send);
+  color: var(--tide-send-ink);
+  box-shadow: inset 0 1px #ffffffb8, inset 0 -2px 4px #1368b049, 0 2px 9px var(--tide-glow);
+}
+[data-slot="composer-fade"] button[data-size="icon"] :is(svg,.codicon) { width: 1.05rem; height: 1.05rem; font-size: 1.05rem; }
+[data-slot="composer-status-stack"] > div { border-radius: 1.2rem 1.2rem .4rem .4rem; border-color: var(--tide-edge); }
+[data-slot="composer-surface"]:has(:is([data-slot="fan-menu-anchor"] > button[aria-pressed=true],[data-dictating])) {
+  --tide-sheen: linear-gradient(102deg,#ffbc91,#ff848d,#e84274,#ffa583);
+}
+@container tide-pane (width >= 35rem) {
+  [data-slot="composer-dock"]:not([data-popped-out]) [data-slot="composer-fade"] > .grid[class*="grid-template-areas"] {
+    grid-template-areas: "input input" "menu controls";
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--composer-row-gap);
+  }
+  [data-slot="composer-fade"] > .grid > [class*="grid-area:input"] { padding: .23rem .5rem .1rem; }
+  [data-slot="composer-fade"] > .grid > [class*="grid-area:menu"] { translate: none; align-self: center; }
+}
+@container tide-pane (width < 35rem) {
+  [data-chat-surface] [data-slot="composer-dock"]:not([data-popped-out]) {
+    --composer-control-size: 1.65rem; --composer-control-primary-size: 1.78rem;
+    --composer-control-gap: .21rem; --composer-surface-pad-x: .55rem;
+    --composer-surface-pad-y: .45rem; --tide-radius: 1.23rem;
+  }
+}
+@media (max-height: 680px) {
+  [data-chat-surface] [data-slot="composer-dock"]:not([data-popped-out]) {
+    --composer-input-min-height: 1.55rem; --composer-surface-pad-y: .46rem;
+    --composer-row-gap: .25rem; --composer-shell-pad-block-end: .56rem;
+  }
+}
+[data-slot="composer-fade"] button[type="submit"] .codicon { font-size: 1.14rem; }
+[data-slot="composer-fade"] button[data-size="icon"] .codicon-mic { font-size: 1.1rem; }
+[data-slot="composer-fade"] button[data-size="icon"] .codicon-chevron-up { font-size: .58rem; width: .68rem; height: .68rem; inset-inline-end: -.1rem; top: .06rem; }
+[data-slot="composer-fade"] button[aria-haspopup="menu"][data-size="default"] { padding-inline: .5rem; }
+
+[data-slot="composer-fade"] [data-tour="model-pill"]:has(> svg:only-child) {
+  border-radius: 50%;
+  padding: 0;
+  background: var(--tide-glass);
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge);
+}
+[data-slot="composer-fade"] [data-slot="fan-menu-anchor"] > button[aria-pressed=true] {
+  color: var(--tide-ink);
+  background: color-mix(in srgb,#fc798d 29%,var(--tide-panel));
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px #fc798dad;
+}

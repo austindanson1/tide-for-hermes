@@ -1,0 +1,165 @@
+/* This sheet is owned by the Tide theme via Hermes' customCSS. It is removed on switch.
+   Do not apply window backing to transparent HUD, pet, or dictation overlay windows. */
+:root {
+  --tide-ink: #192337;
+  --tide-body: #27364a;
+  --tide-label: #435873;
+  --tide-muted: #586c85;
+  --tide-edge: #34558024;
+  --tide-glass: #ffffff92;
+  --tide-rim: #ffffffed;
+  --tide-haze: #e6f1fc;
+  --tide-key: #1e66c6;
+  --tide-inner: #ffffff63;
+  --tide-shade: #254a7119;
+  --tide-base: #f3f7fc;
+  --tide-rail: #e6edf6;
+  --tide-panel: #f8fbff;
+  --tide-wing: %%WING%%;
+  --tide-orbit: %%ORBIT%%;
+  --tide-chosen: var(--tide-selection, #60c2fa);
+  --tide-pool: color-mix(in srgb, var(--tide-chosen) 18%, transparent);
+  --tide-field:
+    radial-gradient(ellipse 68% 78% at 4% 0%, var(--tide-pool), transparent 86%),
+    radial-gradient(ellipse 60% 69% at 105% 5%, #dcbef74a, transparent 88%),
+    radial-gradient(ellipse 69% 43% at 101% 100%, #9a96f652, transparent),
+    radial-gradient(ellipse 62% 37% at 0% 104%, #6bd9f957, transparent),
+    linear-gradient(133deg,#eef5fc 2%,#f8fbff 40%,#eff3ff);
+  --tide-focus: 0 0 0 3px color-mix(in srgb,var(--dt-ring) 23%,transparent);
+  --tide-band: 24%;
+  --tide-falloff: 10%;
+  --tide-current: 41%;
+  --tide-mark: #0f223380;
+  --tide-cast: #5381aa1f;
+  --tide-well: linear-gradient(120deg, #fffffffa, #f2f7ffeb);
+  --tide-sheen: linear-gradient(136deg, #ffffff, #ffffff92 35%, #98c2dd6e 62%, #baa4f187 92%, #ffffff);
+  --tide-send: linear-gradient(163deg, #66baff, #2879dc 48%, #204ab9 90%);
+  --tide-send-ink: white;
+  --tide-bubble: linear-gradient(144deg, #f9fdffeb, #deebffe3);
+  --tide-ray: #399cd8;
+  --tide-gold: #ffc471;
+  --tide-floor: #5177dc;
+  --tide-glow: #8cbdff52;
+  --tide-edge-bright: #4075a958;
+  --radius-scalar: .92;
+}
+:root[data-hermes-mode="dark"] {
+  --tide-ink: #f0f5ff;
+  --tide-body: #dce5f1;
+  --tide-label: #bfccdd;
+  --tide-muted: #a0aec2;
+  --tide-edge: #bbdaf222;
+  --tide-glass: #e6f2ff0c;
+  --tide-rim: #e4f7ff31;
+  --tide-haze: #1c2d3b;
+  --tide-key: #8be8fa;
+  --tide-inner: #caecff0c;
+  --tide-shade: #050a1399;
+  --tide-base: #0e131b;
+  --tide-rail: #151b24;
+  --tide-panel: #1b2330;
+  --tide-pool: color-mix(in srgb, var(--tide-chosen) 10.5%, transparent);
+  --tide-field:
+    radial-gradient(ellipse 61% 70% at 3% 1%, var(--tide-pool), transparent 87%),
+    radial-gradient(ellipse 50% 80% at 104% 0%, #8262c420, transparent 96%),
+    radial-gradient(ellipse 65% 38% at 100% 106%, #685fc341, transparent),
+    radial-gradient(ellipse 58% 41% at -9% 108%, #227d9c4b, transparent),
+    linear-gradient(135deg,#111a24,#10141d 49%,#121826);
+  --tide-band: 17%;
+  --tide-falloff: 3.6%;
+  --tide-current: 33%;
+  --tide-mark: #f5fcff90;
+  --tide-cast: #03091291;
+  --tide-well: linear-gradient(122deg, #293b49de, #1d2837ed 55%, #22293feb);
+  --tide-sheen: linear-gradient(134deg, #e3fbffc9, #91efff52 19%, #b4cafa30 54%, #c3a0fb75 91%, #f5e5ff88);
+  --tide-send: linear-gradient(152deg,#dcffff 6%,#7ce7fc 63%,#77a9f5);
+  --tide-send-ink: #0d2034;
+  --tide-bubble: linear-gradient(143deg,#293b4aec,#213144e6);
+  --tide-ray: #83f0ff;
+  --tide-gold: #ffdc9d;
+  --tide-floor: #5dafff;
+  --tide-glow: #427ed33f;
+  --tide-edge-bright: #99d6fc4a;
+}
+:root[data-tide-strength="low"] { --tide-band: 9%; --tide-falloff: 1%; --tide-current: 23%; }
+:root[data-tide-strength="vivid"] { --tide-band: 33%; --tide-falloff: 14%; --tide-current: 47%; }
+:root[data-hermes-mode="dark"][data-tide-strength="vivid"] { --tide-band: 26%; --tide-falloff: 11%; --tide-current: 38%; }
+/* Hermes' native glass reset is important in base. Match that layer for full coverage. */
+@layer base {
+  :root[data-hermes-theme]:has([data-slot="sidebar-wrapper"]),
+  :root[data-hermes-theme]:has([data-slot="sidebar-wrapper"]) body,
+  :root[data-hermes-theme][data-hermes-mode] [data-slot="sidebar-wrapper"] {
+    background: var(--tide-base) !important;
+  }
+}
+:root [data-slot="sidebar-wrapper"] {
+  --ui-sidebar-surface-background: var(--tide-rail);
+  --ui-chat-surface-background: var(--tide-base);
+  --ui-editor-surface-background: var(--tide-base);
+  --ui-text-primary: var(--tide-ink);
+  --ui-text-secondary: var(--tide-body);
+  --ui-text-tertiary: var(--tide-muted);
+  --ui-text-quaternary: color-mix(in srgb, var(--tide-muted) 83%, var(--tide-rail));
+  --sidebar-edge-border: var(--tide-edge);
+  --ui-control-hover-background: var(--tide-glass);
+  --ui-row-hover-background: var(--tide-glass);
+  --ui-row-active-background: var(--tide-haze);
+  --ui-control-active-background: var(--tide-haze);
+  --ui-stroke-secondary: var(--tide-edge);
+  --ui-stroke-primary: var(--tide-edge-bright);
+  -webkit-font-smoothing: antialiased;
+}
+[data-titlebar-cluster] button { border-radius: .48rem; color: var(--tide-muted); }
+[data-titlebar-cluster] button:hover { color: var(--tide-ink); }
+[data-panel-header]::after { content: ""; position: absolute; pointer-events: none; inset: auto 0 0; height: 1px; background: var(--tide-edge); z-index: 2; }
+[data-tree-group="grp-sessions"] [data-panel-header] { background: var(--tide-rail); }
+[data-slot="pane-tab"] .uppercase { text-overflow: ellipsis; text-transform: none; font-size: .775rem; letter-spacing: -.005em; }
+[data-slot="pane-tab"]:not([data-vertical]) { color: var(--tide-muted); background: transparent; }
+[data-slot="pane-tab"][data-active=true] {
+  color: var(--tide-ink);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--tide-chosen) 13%, transparent), transparent);
+  border-color: transparent;
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tide-chosen) 75%, var(--tide-ink));
+}
+[data-slot="pane-tab"][data-active=true] .pane-tab-content .truncate { text-overflow: ellipsis; font-weight: 590; }
+[data-slot="pane-tab"][data-active=true] .pane-tab-content .absolute[class*="bottom-0"] { opacity: 0; }
+[data-slot="statusbar"] { min-height: 1.55rem; box-shadow: inset 0 1px var(--tide-edge); background: var(--tide-rail); }
+[data-slot="statusbar"] button { color: var(--tide-muted); }
+[data-slot="profile-rail"] { border-block-start: 1px solid var(--tide-edge); padding-block: .43rem .29rem; }
+[data-slot="profile-rail"] button { border-radius: .5rem; }
+[data-slot="profile-rail"] button[aria-pressed=true] { background: var(--tide-glass); box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge); }
+:is([data-slot="dropdown-menu-content"],[data-slot="context-menu-content"],[data-slot="popover-content"],[data-slot="command-dialog"]) {
+  border-radius: 1rem;
+  box-shadow: inset 0 1px var(--tide-rim), 0 12px 36px -9px var(--tide-shade), 0 0 0 1px var(--tide-edge);
+  background-color: var(--tide-panel);
+}
+:is([data-slot="dropdown-menu-item"],[data-slot="context-menu-item"],[data-slot="command-item"]) { border-radius: .6rem; }
+:is([data-slot="dropdown-menu-item"],[data-slot="context-menu-item"])[data-highlighted] { background-color: var(--tide-haze); }
+[data-slot="dialog-content"]:not([data-state="closed"]) { border-radius: 1.25rem; }
+[data-panel-header] [data-slot="pane-tab"]:not([data-vertical]) { background: transparent; box-shadow: none; border: none; padding-inline: .2rem; }
+[data-panel-header] [data-slot="pane-tab"] .pane-tab-content { position: relative; }
+[data-panel-header] [data-slot="pane-tab"][data-active="true"] .pane-tab-content {
+  border-radius: .6rem;
+  background: linear-gradient(115deg, var(--tide-pool), var(--tide-glass));
+  box-shadow: inset 0 1px 0 var(--tide-rim), inset 0 0 0 1px var(--tide-edge);
+  height: calc(100% - .48rem);
+  align-self: center;
+}
+[data-panel-header] [data-slot="pane-tab"]:not([data-active="true"]):hover .pane-tab-content { background-color: var(--tide-glass); border-radius: .6rem; height: calc(100% - .48rem); align-self: center; }
+[data-titlebar-cluster] button:hover { background: var(--tide-glass); }
+
+[data-overlay-surface] [data-glass-raised]:has([data-tour="overlay-nav"]) {
+  border-radius: 1.42rem;
+  border: 1px solid var(--tide-edge);
+  background: radial-gradient(ellipse 93% 45% at 8% -13%, var(--tide-pool), transparent), var(--tide-base);
+  box-shadow: inset 0 1px var(--tide-rim), 0 30px 80px -19px var(--tide-shade);
+  --ui-sidebar-surface-background: var(--tide-rail);
+  --ui-row-active-background: var(--tide-haze);
+  --ui-row-hover-background: var(--tide-glass);
+  --ui-control-hover-background: var(--tide-glass);
+  --ui-text-primary: var(--tide-ink);
+  --ui-text-secondary: var(--tide-body);
+  --ui-text-tertiary: var(--tide-muted);
+}
+[data-tour="overlay-nav"] { box-shadow: inset -1px 0 var(--tide-edge); }
+[data-tour="overlay-nav"] [aria-current="page"] { border-radius: .7rem; background: linear-gradient(100deg, var(--tide-pool), var(--tide-glass)); box-shadow: inset 0 1px var(--tide-rim); }

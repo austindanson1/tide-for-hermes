@@ -1,0 +1,5 @@
+name: hermes-tide
+version: 0.3.0
+description: "Tide adds light and dark themes, a rainbow sidebar and inline media guidance for terminal chats resumed in Hermes Desktop."
+provides_hooks:
+  - pre_llm_call

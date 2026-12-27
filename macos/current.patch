@@ -1,0 +1,336 @@
+diff --git a/apps/desktop/electron/notification-ipc.test.ts b/apps/desktop/electron/notification-ipc.test.ts
+index d8b4edc..8b33a5b 100644
+--- a/apps/desktop/electron/notification-ipc.test.ts
++++ b/apps/desktop/electron/notification-ipc.test.ts
+@@ -8,12 +8,15 @@ import type { HermesNotification } from './notification-types'
+ const host = vi.hoisted(() => ({
+   handle: vi.fn(),
+   fromWebContents: vi.fn(),
++  focusedWindow: vi.fn(),
++  bounce: vi.fn(),
+   shown: [] as EventEmitter[],
+   supported: true
+ }))
+ 
+ vi.mock('electron', () => ({
+-  BrowserWindow: { fromWebContents: host.fromWebContents },
++  app: { dock: { bounce: host.bounce } },
++  BrowserWindow: { fromWebContents: host.fromWebContents, getFocusedWindow: host.focusedWindow },
+   ipcMain: { handle: host.handle },
+   Notification: class extends EventEmitter {
+     static isSupported() {
+@@ -40,6 +43,8 @@ function windowStub(focused = true) {
+ beforeEach(() => {
+   host.handle.mockReset()
+   host.fromWebContents.mockReset()
++  host.focusedWindow.mockReset().mockReturnValue(null)
++  host.bounce.mockReset()
+   host.shown.length = 0
+   host.supported = true
+ })
+@@ -135,6 +140,47 @@ it('delivers plugin callbacks to their source and falls back only for navigation
+   )
+ })
+ 
++it('keeps macOS notifications but only bounces briefly for a real reply while away', async () => {
++  const source = windowStub(false)
++  const other = windowStub()
++  host.fromWebContents.mockReturnValue(source)
++  registerNativeNotifications({ getMainWindow: () => null, focusWindow: vi.fn(), platform: 'darwin' })
++  const notify = host.handle.mock.calls[0][1] as (
++    event: IpcMainInvokeEvent,
++    payload: HermesNotification
++  ) => Promise<boolean>
++  const event = { sender: source.webContents } as unknown as IpcMainInvokeEvent
++
++  for (const kind of ['approval', 'input', 'turnError', 'backgroundDone', 'credits', 'plugin']) {
++    expect(await notify(event, { kind, sessionId: 'a', title: 'A notice' })).toBe(true)
++  }
++
++  await notify(event, { kind: 'turnDone', title: 'Test notification' })
++  await notify(event, { kind: 'turnDone', sessionId: 'empty', title: 'No reply' })
++  const answer = { kind: 'turnDone', sessionId: 'a', focusSessionId: 'stored', replyId: 'row:7', title: 'Ready' }
++  host.focusedWindow.mockReturnValue(other)
++  await notify(event, { ...answer, sessionId: 'peer', replyId: 'row:6' })
++  host.focusedWindow.mockReturnValue(null)
++  source.isFocused.mockReturnValue(true)
++  await notify(event, { ...answer, sessionId: 'reading', replyId: 'row:5' })
++  source.isFocused.mockReturnValue(false)
++  // Leaving the window again must not turn an already seen answer into a new cue.
++  await notify(event, { ...answer, sessionId: 'later', replyId: 'row:5' })
++  source.isDestroyed.mockReturnValue(true)
++  await notify(event, { ...answer, sessionId: 'closed', replyId: 'row:4' })
++  source.isDestroyed.mockReturnValue(false)
++  expect(host.shown).toHaveLength(12)
++  expect(host.bounce).not.toHaveBeenCalled()
++  expect(source.flashFrame).not.toHaveBeenCalled()
++
++  await notify(event, answer)
++  await notify(event, { ...answer, sessionId: 'late-peer' })
++  expect(host.bounce.mock.calls).toEqual([['informational']])
++  await notify(event, { ...answer, sessionId: 'next', replyId: 'row:8' })
++  expect(host.bounce.mock.calls).toEqual([['informational'], ['informational']])
++  expect(source.flashFrame).not.toHaveBeenCalled()
++})
++
+ it('flashes an unfocused source window until it regains focus, and leaves a focused one alone', async () => {
+   const source = windowStub(false)
+   host.fromWebContents.mockReturnValue(source)
+diff --git a/apps/desktop/electron/notification-ipc.ts b/apps/desktop/electron/notification-ipc.ts
+index 2ece7c0..29d7d86 100644
+--- a/apps/desktop/electron/notification-ipc.ts
++++ b/apps/desktop/electron/notification-ipc.ts
+@@ -1,4 +1,4 @@
+-import { BrowserWindow, ipcMain, Notification } from 'electron'
++import { app, BrowserWindow, ipcMain, Notification } from 'electron'
+ 
+ import { createEventDeduper } from './event-dedupe'
+ import { resolveNotificationAction } from './notification-actions'
+@@ -37,6 +37,8 @@ export function registerNativeNotifications({
+ }: NotificationHost): { dispose: () => void } {
+   const dedupeIntervalMs = 1000
+   const isDuplicateNotification = createEventDeduper(dedupeIntervalMs)
++  // A throttled peer can deliver the same answer long after the toast window.
++  const seenReply = createEventDeduper(10 * 60_000)
+   const deliveries = new Map<string, Promise<boolean>>()
+   const isLinux = platform === 'linux'
+   let linuxController: ReturnType<typeof createLinuxNotifications> | undefined
+@@ -163,8 +165,22 @@ export function registerNativeNotifications({
+       })
+       notifications.retain(notification)
+ 
+-      // The toast is transient; flash the taskbar/dock entry until the window is focused.
+-      requestAttention(targetWindow())
++      // On macOS flashFrame keeps bouncing until focus. Give a new answer one
++      // brief cue, independent of other notifications and their click actions.
++      if (platform !== 'darwin') {
++        requestAttention(targetWindow())
++      } else if (
++        payload?.kind === 'turnDone' &&
++        payload.sessionId &&
++        payload.replyId &&
++        sourceWindow &&
++        !sourceWindow.isDestroyed() &&
++        !seenReply(JSON.stringify([payload.focusSessionId ?? payload.sessionId, payload.replyId])) &&
++        !sourceWindow.isFocused() &&
++        !BrowserWindow.getFocusedWindow()
++      ) {
++        app.dock?.bounce('informational')
++      }
+ 
+       // Peers share the actual outcome, including pending/failed Linux delivery.
+       const result = await Promise.resolve(notification.show())
+diff --git a/apps/desktop/electron/notification-types.ts b/apps/desktop/electron/notification-types.ts
+index b185e6a..ea93c7e 100644
+--- a/apps/desktop/electron/notification-types.ts
++++ b/apps/desktop/electron/notification-types.ts
+@@ -4,6 +4,8 @@ export interface HermesNotification {
+   silent?: boolean
+   kind?: string
+   sessionId?: string
++  /** Session-scoped identity of a newly settled, visible answer to a user prompt. */
++  replyId?: string
+   /** Durable click target captured before runtime bindings can be recycled. */
+   focusSessionId?: string
+   /** Dedupe discriminator for session-less notifications (e.g. plugin id). */
+diff --git a/apps/desktop/src/app/session/hooks/use-message-stream/index.ts b/apps/desktop/src/app/session/hooks/use-message-stream/index.ts
+index e3336b1..6abe9ee 100644
+--- a/apps/desktop/src/app/session/hooks/use-message-stream/index.ts
++++ b/apps/desktop/src/app/session/hooks/use-message-stream/index.ts
+@@ -261,6 +261,7 @@ function settledTurnBackend(sessionId: string): { connectionId: null | string; p
+ }
+ 
+ interface SettledTurnAnnouncement {
++  replyId?: string
+   connectionId: null | string
+   failure?: { error: string; partial: boolean; surface?: ErrorSurface | null }
+   failureReason?: string
+@@ -278,6 +279,7 @@ interface SettledTurnAnnouncement {
+  *  lives here too: a full disk never looks like a silent no-reply. */
+ function announceSettledTurn({
+   connectionId,
++  replyId,
+   failure,
+   failureReason,
+   profile,
+@@ -317,6 +319,7 @@ function announceSettledTurn({
+   dispatchNativeNotification({
+     body: turnDoneNotificationBody(text, translateNow('notifications.native.turnDoneBody')),
+     kind: 'turnDone',
++    replyId,
+     sessionId,
+     title: translateNow('notifications.native.turnDoneTitle')
+   })
+@@ -1002,6 +1005,7 @@ export function useMessageStream({
+       failureReason?: string
+     ) => {
+       let shouldHydrate = false
++      let replyId: string | undefined
+ 
+       // The turn settled: a Stop still waiting on the gateway may no longer read it running again.
+       retireStop(sessionId)
+@@ -1310,6 +1314,33 @@ export function useMessageStream({
+           : nextMessages.findLast((m, index) => index > lastUserIndex && m.role === 'assistant' && !m.hidden)
+ 
+         const localVisibleText = sameTurnAssistant ? chatMessageText(sameTurnAssistant).trim() : ''
++        // A terminal event can close an error, a tool round or a stopped run.
++        // Only signal a newly settled answer to the visible prompt. Replayed
++        // completions have neither a live turn nor an unanswered user tail.
++        const prompt = prev[lastUserIndex]
++        const freshTurn = state.turnLive || state.awaitingResponse || streamId || prev.at(-1) === prompt
++        const userTurn = prompt && !prompt.hidden && (!state.turnAnchorId || state.turnAnchorId === prompt.id)
++
++        if (
++          freshTurn &&
++          userTurn &&
++          (!status || status === 'complete') &&
++          !hasFailure &&
++          !failureReason &&
++          !hasInlineError &&
++          sameTurnAssistant &&
++          sameTurnAssistant === lastVisible &&
++          !sameTurnAssistant.pending &&
++          !sameTurnAssistant.interim &&
++          !sameTurnAssistant.interrupted &&
++          !queuedPromptAwaitsNextTurn(nextMessages) &&
++          (finalText || partsText(currentResponseParts(sameTurnAssistant.parts)).trim())
++        ) {
++          replyId = persistedTurn?.final_assistant_row_id
++            ? `row:${persistedTurn.final_assistant_row_id}`
++            : state.streamTurnId || sameTurnAssistant.id
++        }
++
+         // Having streamed the reply normally means this window owns the whole
+         // turn and re-reading stored history would be wasted work. That only
+         // holds for a turn it STARTED: an adopted one (resumed onto a session
+@@ -1375,6 +1406,7 @@ export function useMessageStream({
+ 
+       announceSettledTurn({
+         connectionId: ownerBackendConnectionId,
++        replyId,
+         failure,
+         failureReason,
+         profile: ownerBackendProfile,
+diff --git a/apps/desktop/src/store/native-notifications.ts b/apps/desktop/src/store/native-notifications.ts
+index 26d9455..a2e040f 100644
+--- a/apps/desktop/src/store/native-notifications.ts
++++ b/apps/desktop/src/store/native-notifications.ts
+@@ -261,6 +261,8 @@ export interface NativeNotificationInput {
+   namedTitleKey?: string
+   body?: string
+   sessionId?: null | string
++  /** Only a finished, visible reply can request Dock attention. */
++  replyId?: string
+   /**
+    * Not tied to a chat session (e.g. pet generation). Fires whenever the user
+    * is away, bypassing the session-match gate that completion kinds normally
+@@ -403,6 +405,7 @@ export function dispatchNativeNotification(input: NativeNotificationInput): bool
+     icon: input.icon,
+     kind: input.kind,
+     notifyId: input.notifyId,
++    replyId: input.replyId,
+     sessionId: input.sessionId ?? undefined,
+     // The app-sounds mute also silences OS notification sounds.
+     silent: $hapticsMuted.get() || input.silent,
+diff --git a/apps/desktop/src/app/session/hooks/use-message-stream/reply-attention.test.tsx b/apps/desktop/src/app/session/hooks/use-message-stream/reply-attention.test.tsx
+new file mode 100644
+index 0000000..5b02005
+--- /dev/null
++++ b/apps/desktop/src/app/session/hooks/use-message-stream/reply-attention.test.tsx
+@@ -0,0 +1,96 @@
++import { act, cleanup } from '@testing-library/react'
++import { afterEach, expect, it, vi } from 'vitest'
++
++import { createClientSessionState } from '@/lib/chat-runtime'
++import { dispatchNativeNotification } from '@/store/native-notifications'
++
++import { renderMessageStream } from './test-harness'
++
++vi.mock('@/store/native-notifications', () => ({ dispatchNativeNotification: vi.fn() }))
++
++const SID = 'rt-attention'
++const dispatched = vi.mocked(dispatchNativeNotification)
++const replies = () => dispatched.mock.calls.flatMap(([notice]) => (notice.replyId ? [notice.replyId] : []))
++
++afterEach(() => {
++  cleanup()
++  dispatched.mockClear()
++})
++
++function start(hidden = false) {
++  const state = createClientSessionState('stored-chat')
++  state.messages = [{ id: 'prompt', role: 'user', hidden, parts: [{ type: 'text', text: 'Question' }] }]
++  const stream = renderMessageStream(SID, { states: new Map([[SID, state]]) })
++  act(() => stream.handleEvent({ type: 'message.start', session_id: SID, payload: { turn_id: 'first' } }))
++
++  return stream
++}
++
++it('identifies the final visible answer once, including a media-only response', () => {
++  const stream = start()
++  const text = 'MEDIA:/example/demo.mp4'
++  const payload = {
++    text,
++    status: 'complete' as const,
++    persisted_turn: { complete: true, row_ids: [7], final_assistant_row_id: 7 }
++  }
++
++  act(() => stream.handleEvent({ type: 'message.delta', session_id: SID, payload: { text } }))
++  expect(replies()).toEqual([])
++  const finish = () => stream.handleEvent({ type: 'message.complete', session_id: SID, payload })
++  act(finish)
++  act(finish)
++  expect(replies()).toEqual(['row:7'])
++})
++
++it.each([
++  { name: 'stopped', status: 'interrupted', text: 'Partial draft' },
++  { name: 'failed', status: 'error', text: 'Partial draft', error: 'Disconnected', partial: true },
++  { name: 'empty', status: 'complete', text: '  ' },
++  { name: 'legacy error', text: 'Gateway error: offline' },
++  { name: 'hidden request', status: 'complete', text: 'Background work', hidden: true },
++  { name: 'queued follow-up', status: 'complete', text: 'First part', queued: true }
++] as const)('does not ask for attention on $name', item => {
++  const stream = start('hidden' in item)
++
++  if ('queued' in item) {
++    stream.state().messages.push({ id: `user-queued-${SID}`, role: 'user', parts: [{ type: 'text', text: 'Next' }] })
++  }
++
++  act(() => stream.handleEvent({ type: 'message.complete', session_id: SID, payload: item }))
++  expect(replies()).toEqual([])
++})
++
++it('ignores progress text that only introduced a tool, even when a terminal event follows', () => {
++  const stream = start()
++  const tool = { name: 'terminal', tool_id: 'tool-1' }
++
++  act(() => stream.handleEvent({ type: 'message.delta', session_id: SID, payload: { text: 'Checking now.' } }))
++  act(() => stream.handleEvent({ type: 'tool.start', session_id: SID, payload: tool }))
++  act(() => stream.handleEvent({ type: 'tool.complete', session_id: SID, payload: { ...tool, result: 'ok' } }))
++  expect(replies()).toEqual([])
++  act(() => stream.handleEvent({ type: 'message.complete', session_id: SID, payload: { text: '' } }))
++  expect(replies()).toEqual([])
++})
++
++it('accepts a streamed answer after a tool even when the final frame has no text', () => {
++  const stream = start()
++  const tool = { name: 'terminal', tool_id: 'tool-1' }
++
++  act(() => stream.handleEvent({ type: 'tool.start', session_id: SID, payload: tool }))
++  act(() => stream.handleEvent({ type: 'tool.complete', session_id: SID, payload: { ...tool, result: 'ok' } }))
++  act(() => stream.handleEvent({ type: 'message.delta', session_id: SID, payload: { text: 'Here is your answer.' } }))
++  expect(replies()).toEqual([])
++  act(() => stream.handleEvent({ type: 'message.complete', session_id: SID, payload: { text: '' } }))
++  expect(replies()).toEqual(['first'])
++})
++
++it('ignores a background continuation that starts after an already answered prompt', () => {
++  const stream = start()
++
++  act(() => stream.handleEvent({ type: 'message.complete', session_id: SID, payload: { text: 'Answer' } }))
++  expect(replies()).toEqual(['first'])
++  act(() => stream.handleEvent({ type: 'message.start', session_id: SID, payload: { turn_id: 'background' } }))
++  act(() => stream.handleEvent({ type: 'message.complete', session_id: SID, payload: { text: 'Background work' } }))
++  expect(replies()).toEqual(['first'])
++})

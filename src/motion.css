@@ -1,0 +1,40 @@
+/* No looping animation while idle. The oscillator only touches the pressed control. */
+:is([data-tide-track], [data-sidebar="menu-button"], .portal-nav-row,.portal-project-row)::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(121deg, var(--tide-rim), var(--tide-inner));
+  opacity: 0;
+}
+@property --tide-lens-x { syntax: "<percentage>"; inherits: true; initial-value: 24%; }
+@property --tide-lens-y { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-tide-motion="fluid"][data-tide-refraction] [data-slot="composer-surface"]::before,
+  :root[data-tide-motion="fluid"][data-tide-refraction] [data-slot="composer-surface"]::after {
+    transition: --tide-lens-x 440ms cubic-bezier(.21,1.22,.34,1), --tide-lens-y .32s ease, opacity .25s ease;
+  }
+  :root[data-tide-motion="fluid"][data-tide-refraction] [data-slot="composer-surface"]:hover::before,
+  :root[data-tide-motion="fluid"][data-tide-refraction] [data-slot="composer-surface"]:hover::after {
+    transition-duration: 125ms, 100ms, .2s;
+  }
+  :root:not([data-tide-motion="off"]) [data-tide-track] {
+    transition: --tide-tint 320ms cubic-bezier(.2,.72,.24,1), box-shadow 210ms ease;
+  }
+  :root:not([data-tide-motion="off"]) [data-slot="composer-surface"]::after { transition: opacity .25s ease; }
+  :root:not([data-tide-motion="off"]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"])::before,
+  :root:not([data-tide-motion="off"]) [data-slot="composer-root"] > div:has(> [data-slot="composer-surface"])::after {
+    transition: scale .56s cubic-bezier(.2,1.42,.35,1), opacity .25s ease;
+    transform-origin: 50% 0;
+  }
+  :root[data-tide-motion="fluid"] [data-slot="composer-root"] > div:has([data-slot="composer-rich-input"]:focus)::after { scale: 1.045 1.09; }
+  :root[data-tide-motion="fluid"] :is([data-titlebar-cluster],[data-slot="composer-fade"],[data-slot="profile-rail"]) button:enabled:active { scale: .89; }
+  :root[data-tide-motion="fluid"] [data-sidebar="menu-button"]:enabled:active { scale: .98; }
+  :root[data-tide-motion="fluid"] :is(.row-hover,.portal-session-row):not([data-glass-opaque]):active [data-tide-track] { scale: .976; }
+  :root:not([data-tide-motion="off"]) [data-slot="aui_intro"]::before { animation: tide-arrival 580ms cubic-bezier(.17,.83,.25,1) both; }
+}
+@keyframes tide-arrival {
+  from { opacity: .3; transform: translateY(7px) scale(.974); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

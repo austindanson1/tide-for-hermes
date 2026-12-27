@@ -1,0 +1,5 @@
+name: desktop-media-hint
+version: 1.0.1
+description: Remind terminal sessions how to show images and video when the current turn comes from Hermes Desktop.
+provides_hooks:
+  - pre_llm_call

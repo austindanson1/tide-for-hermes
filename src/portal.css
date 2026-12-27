@@ -1,0 +1,155 @@
+/* v1.1 introduced Portal alongside Classic. Keep Portal's native navigation,
+   agents, editable cards, responsive tool layout, scroll measurements & drop zones. */
+:root[data-shell="portal"][data-hermes-theme] {
+  --portal-font-display: var(--dt-font-sans,-apple-system,system-ui,sans-serif);
+  --portal-font-body: var(--dt-font-sans,-apple-system,system-ui,sans-serif);
+  --portal-sidebar-panel-background: var(--tide-rail);
+  --portal-composer-fill: var(--tide-panel);
+}
+:root[data-shell="portal"] [data-slot="global-nav"] {
+  background: linear-gradient(156deg, var(--tide-pool), transparent 26%), var(--tide-base);
+}
+:root[data-shell="portal"] .portal-nav-brand {
+  font: 610 .94rem/1.25 var(--portal-font-display);
+  letter-spacing: -.025em;
+  color: var(--tide-ink);
+}
+:root[data-shell="portal"] .portal-nav-wing-badge { background: transparent; box-shadow: none; }
+:root[data-shell="portal"] .portal-nav-wing-badge .portal-nav-wing-glyph {
+  background: var(--tide-wing) center / contain no-repeat;
+  mask-image: none !important;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%,-50%);
+}
+:root[data-shell="portal"] .portal-nav-row,
+:root[data-shell="portal"] .portal-project-row {
+  position: relative;
+  border-radius: .65rem;
+  color: var(--tide-body);
+}
+:root[data-shell="portal"] .portal-nav-row[aria-current="page"] {
+  background: linear-gradient(110deg,var(--tide-pool), var(--tide-glass)), var(--tide-glass);
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge);
+  color: var(--tide-ink);
+}
+:root[data-shell="portal"] .portal-sidebar {
+  --portal-sidebar-chat-ink: var(--tide-body);
+  --portal-sidebar-row-ink: var(--tide-body);
+  --portal-sidebar-row-selected-ink: var(--tide-ink);
+  --portal-sidebar-meta: var(--tide-muted);
+  --portal-sidebar-chat-radius: .7rem;
+  background: radial-gradient(ellipse 116% 22% at 7% -5%, var(--tide-pool), transparent), var(--tide-rail);
+}
+:root[data-shell="portal"] .portal-sidebar-wordmark {
+  font: 610 1.28rem/1.55 var(--portal-font-display);
+  letter-spacing: -.035em;
+  color: var(--tide-ink);
+}
+:root[data-shell="portal"] .portal-sidebar .portal-new-session {
+  background: radial-gradient(ellipse at top left, var(--tide-pool), transparent), var(--tide-glass);
+  border-radius: .88rem;
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge), 0 6px 13px -10px var(--tide-shade);
+}
+:root[data-shell="portal"] .portal-sidebar .portal-new-session > button { border-radius: inherit; background: transparent; color: var(--tide-ink); }
+:root[data-shell="portal"] .portal-sidebar .portal-new-session > button:hover { background-color: var(--tide-glass); }
+:root[data-shell="portal"] .portal-sidebar .portal-new-session-label { font-weight: 580; }
+:root[data-shell="portal"] .portal-sidebar [data-slot="agent-heading"] {
+  border-radius: 1rem; --portal-sidebar-agent-texture-opacity: 0;
+  --portal-sidebar-agent-fill-open: linear-gradient(125deg,var(--tide-pool),var(--tide-glass));
+  --portal-sidebar-agent-rule-open: var(--tide-edge-bright);
+}
+:root[data-shell="portal"] .portal-project-name { color: var(--tide-ink); font-weight: 580; }
+.portal-session-row [data-tide-track] { inset-block: 1.5px; }
+.portal-session-row:hover [data-tide-track] { --tide-start: calc(var(--tide-band) + 7%); --tide-end: calc(var(--tide-falloff) + 5%); }
+.portal-session-row:has([data-tide-track])[aria-current="page"]::after { background: transparent; box-shadow: none; }
+.portal-session-row:has([data-tide-track]) .portal-session-title { color: var(--tide-body); }
+.portal-session-row:has([data-tide-selected]) .portal-session-title { color: var(--tide-ink); font-weight: 610; }
+:root[data-shell="portal"][data-tide-width="reading"] [data-chat-surface] { --portal-conversation-width: 50rem; }
+:root[data-shell="portal"][data-tide-width="wide"] [data-chat-surface] { --portal-conversation-width: 66rem; }
+:root[data-shell="portal"] [data-chat-surface] [data-slot="aui_thread-content"] { padding-block-start: clamp(1.5rem,4.6vh,4rem); }
+:root[data-shell="portal"] [data-chat-surface] [data-slot="aui_assistant-message-content"] .aui-md {
+  font-size: calc(.97rem * var(--chat-text-scale,1));
+  letter-spacing: -.012em;
+  color: var(--tide-body);
+  line-height: 1.6;
+}
+:root[data-shell="portal"] [data-chat-surface] [data-slot="aui_assistant-message-content"] .aui-md :is(h1,h2,h3) {
+  font-weight: 600;
+  font-size: 1.26em;
+  line-height: 1.36;
+  letter-spacing: -.03em;
+}
+:root[data-shell="portal"] [data-chat-surface] [data-slot="aui_user-bubble-actions"] .composer-human-message {
+  padding: .8rem 1.1rem;
+  border-radius: 1.25rem 1.25rem .45rem 1.25rem;
+  background: radial-gradient(95% 140% at 90% -58%,var(--tide-pool),transparent), var(--tide-bubble);
+  border: 1px solid var(--tide-edge);
+}
+:root[data-shell="portal"] [data-chat-surface] [data-slot="composer-dock"][data-redesigned-composer]:not([data-popped-out])::before {
+  background: transparent;
+}
+:root[data-shell="portal"] [data-slot="composer-dock"][data-redesigned-composer]:not([data-popped-out]) :is([data-slot="composer-root"],.portal-composer-shell,[data-slot="composer-surface"]) {
+  border-radius: var(--tide-radius);
+}
+:root[data-shell="portal"] [data-slot="composer-dock"][data-redesigned-composer]:not([data-popped-out]) [data-slot="composer-surface"] {
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px var(--tide-rim), 0 12px 32px -12px var(--tide-cast), 0 2px 7px -3px var(--tide-shade);
+}
+:root[data-shell="portal"] [data-slot="composer-surface"] > .portal-composer-edge { opacity: 0 !important; }
+:root[data-shell="portal"] [data-portal-composer] [data-slot="portal-composer-body"] { padding-inline: .42rem; }
+:root[data-shell="portal"] [data-portal-composer] :is(.portal-composer-trail,.portal-composer-add,.portal-composer-voice) button {
+  border-radius: 2rem !important;
+}
+:root[data-shell="portal"] [data-portal-composer] .portal-composer-trail button[data-variant="default"]:enabled {
+  background: var(--tide-send) !important;
+  color: var(--tide-send-ink) !important;
+  box-shadow: inset 0 1px #ffffffb8, 0 2px 9px var(--tide-glow);
+}
+@container chat-stage (min-height: 37rem) and (min-width: 27rem) {
+  :root[data-shell="portal"] [data-chat-landing="true"]:not([data-chat-empty-owned]) [data-redesigned-composer]:not([data-popped-out]) [data-slot="composer-root"]:has(.portal-composer-body[data-empty]:not([data-dictating],[data-voice-active]))::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    bottom: calc(100% + 1.45rem);
+    left: 50%;
+    translate: -50% 0;
+    height: min(14rem, 25cqh);
+    width: min(24rem, 82cqw);
+    background: var(--tide-wing) center / auto 44% no-repeat, var(--tide-orbit) center / contain no-repeat, radial-gradient(ellipse 43% 52% at center, var(--tide-glow), transparent);
+    filter: drop-shadow(0 5px 10px var(--tide-glow));
+  }
+}
+:root[data-shell="portal"] [data-slot="portal-composer-voice"]:has(.portal-composer-voice-toggle) {
+  background: var(--tide-glass);
+  border-radius: 2rem;
+  box-shadow: inset 0 1px var(--tide-rim), inset 0 0 0 1px var(--tide-edge);
+}
+:root[data-shell="portal"] [data-portal-composer] .portal-composer-voice button[data-variant="ghost"]:not([aria-pressed="true"]) {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-shell="portal"] [data-portal-composer] .portal-composer-voice button[data-variant="ghost"]:hover {
+  background: var(--tide-glass);
+}
+:root[data-shell="portal"] [data-chat-surface]:not([data-chat-empty-owned]) [data-chat-empty-host]:empty::before,
+:root:not([data-shell="portal"]) [data-slot="aui_thread-content"] > .grid > .items-center[class*="--composer-measured-height"]:empty::before {
+  content: "";
+  pointer-events: none;
+  margin-bottom: min(23vh,14rem);
+  height: min(17rem, 31vh);
+  width: min(27rem, 74cqw);
+  background: var(--tide-wing) center / auto 44% no-repeat, var(--tide-orbit) center / contain no-repeat, radial-gradient(ellipse 43% 52% at center, var(--tide-glow), transparent);
+  filter: drop-shadow(0 5px 10px var(--tide-glow));
+}
+:root[data-shell="portal"] [data-panel-header] [data-slot="pane-tab"][data-active="true"] { background: transparent; box-shadow: none; }
+:root[data-shell="portal"] [data-panel-header] [data-slot="pane-tab"] .pane-tab-content { height: calc(100% - .25rem); }
+
+/* Carry the same light through the small fade below a pinned prompt. */
+:root[data-shell="portal"] [data-chat-surface] [data-slot="aui_sticky-prompt-edge"] {
+  height: 1.18rem;
+  background: var(--tide-field);
+  background-size: 100% 100vh;
+  background-position: 0 calc(var(--sticky-prompt-edge) * -1px);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
